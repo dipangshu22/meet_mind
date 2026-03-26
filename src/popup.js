@@ -1,309 +1,274 @@
-// popup.js — MeetMind Extension UI Logic
+// MeetMind v2.0 — popup.js
 
 let isCapturing = false;
 let currentPlatform = "Unknown";
 let selectedSummaryType = "concise";
 let currentSummary = "";
 
-// ─── INIT ───────────────────────────────────────────────────────────────────
-
+// ── Init ──────────────────────────────────────────────────────────────────────
 document.addEventListener("DOMContentLoaded", async () => {
-  await loadApiKey();
-  await detectCurrentPlatform();
-  await refreshTranscriptCount();
+  const seen = await getSetting("onboardingDone");
+  if (!seen) {
+    showOnboarding();
+  } else {
+    showApp();
+  }
+});
+
+function showOnboarding() {
+  document.getElementById("onboarding").style.display = "flex";
+  document.getElementById("app").style.display = "none";
+  document.getElementById("btnGetStarted").addEventListener("click", async () => {
+    await setSetting("onboardingDone", true);
+    showApp();
+  });
+}
+
+async function showApp() {
+  document.getElementById("onboarding").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+  await initApp();
+}
+
+async function initApp() {
   setupTabs();
   setupButtons();
   setupTypeSelector();
-});
+  await detectPlatform();
+  await refreshUsage();
+  await refreshLineCount();
 
-// ─── TABS ────────────────────────────────────────────────────────────────────
+  document.getElementById("resetOnboarding").addEventListener("click", async (e) => {
+    e.preventDefault();
+    await setSetting("onboardingDone", false);
+    showOnboarding();
+  });
+}
 
+// ── Tabs ──────────────────────────────────────────────────────────────────────
 function setupTabs() {
-  document.querySelectorAll(".tab").forEach((tab) => {
+  document.querySelectorAll(".tab").forEach(tab => {
     tab.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
       tab.classList.add("active");
       document.getElementById(`panel-${tab.dataset.tab}`).classList.add("active");
-
-      if (tab.dataset.tab === "transcript") loadTranscriptPanel();
+      if (tab.dataset.tab === "transcript") loadTranscript();
+      if (tab.dataset.tab === "summary") refreshUsage();
     });
   });
 }
 
-// ─── PLATFORM DETECTION ─────────────────────────────────────────────────────
-
-async function detectCurrentPlatform() {
+// ── Platform detection ────────────────────────────────────────────────────────
+async function detectPlatform() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.url) return;
-
     const url = tab.url;
-    let platform = "Unsupported";
-    let supported = false;
-
-    if (url.includes("meet.google.com")) { platform = "Google Meet"; supported = true; }
-    else if (url.includes("zoom.us")) { platform = "Zoom"; supported = true; }
-    else if (url.includes("teams.microsoft.com")) { platform = "MS Teams"; supported = true; }
-    else if (url.includes("classroom.google.com")) { platform = "Classroom"; supported = true; }
-    else if (url.includes("webex.com")) { platform = "Webex"; supported = true; }
+    let platform = "Unsupported", supported = false;
+    if (url.includes("meet.google.com"))       { platform = "Google Meet"; supported = true; }
+    else if (url.includes("zoom.us"))           { platform = "Zoom";        supported = true; }
+    else if (url.includes("teams.microsoft"))   { platform = "MS Teams";    supported = true; }
+    else if (url.includes("classroom.google"))  { platform = "Classroom";   supported = true; }
+    else if (url.includes("webex.com"))         { platform = "Webex";       supported = true; }
 
     currentPlatform = platform;
     const badge = document.getElementById("platformBadge");
     badge.textContent = platform;
-    badge.className = "platform-badge" + (supported ? " active" : "");
+    badge.className = "platform-pill" + (supported ? " active" : "");
 
-    // Check if content script reports capturing
     if (supported) {
-      chrome.tabs.sendMessage(tab.id, { type: "GET_STATUS" }, (res) => {
+      chrome.tabs.sendMessage(tab.id, { type: "GET_STATUS" }, res => {
         if (chrome.runtime.lastError) return;
-        if (res?.isCapturing) setCapturingState(true);
+        if (res?.isCapturing) setCapturing(true);
       });
     }
-  } catch (e) {
-    console.error("[MeetMind popup] detectPlatform:", e);
-  }
+  } catch (e) {}
 }
 
-// ─── BUTTONS ─────────────────────────────────────────────────────────────────
-
+// ── Buttons ───────────────────────────────────────────────────────────────────
 function setupButtons() {
-  // Capture tab
   document.getElementById("btnStart").addEventListener("click", startCapture);
   document.getElementById("btnStop").addEventListener("click", stopCapture);
-
-  // Summary tab
   document.getElementById("btnSummarize").addEventListener("click", generateSummary);
   document.getElementById("btnCopy").addEventListener("click", copySummary);
   document.getElementById("btnDownload").addEventListener("click", downloadSummary);
   document.getElementById("btnClearSummary").addEventListener("click", clearSummary);
-
-  // Transcript tab
-  document.getElementById("btnRefreshTranscript").addEventListener("click", loadTranscriptPanel);
+  document.getElementById("btnRefreshTranscript").addEventListener("click", loadTranscript);
   document.getElementById("btnClearTranscript").addEventListener("click", clearTranscript);
-
-  // Settings
   document.getElementById("btnSaveKey").addEventListener("click", saveApiKey);
-  document.getElementById("apiKeyInput").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") saveApiKey();
-  });
+  document.getElementById("apiKeyInput").addEventListener("keydown", e => { if (e.key === "Enter") saveApiKey(); });
+  loadApiKeyHint();
 }
 
-// ─── CAPTURE ─────────────────────────────────────────────────────────────────
-
+// ── Capture ───────────────────────────────────────────────────────────────────
 async function startCapture() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab) return showToast("No active tab found");
-
-    // Inject content script if needed
+    if (!tab) return toast("No active tab found");
     try {
-      await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        files: ["src/content.js"]
-      });
-    } catch (_) { /* Already injected */ }
-
-    chrome.tabs.sendMessage(tab.id, { type: "START_CAPTURE" }, (res) => {
-      if (chrome.runtime.lastError) {
-        showToast("⚠ Could not connect to page. Try refreshing it.");
-        return;
-      }
-      setCapturingState(true);
-      showToast("▶ Capture started — enable captions on your meeting platform");
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["src/content.js"] });
+    } catch (_) {}
+    chrome.tabs.sendMessage(tab.id, { type: "START_CAPTURE" }, res => {
+      if (chrome.runtime.lastError) return toast("⚠ Could not connect — try refreshing the meeting page");
+      setCapturing(true);
+      toast("▶ Capturing — make sure captions are enabled");
     });
-  } catch (e) {
-    showToast("Error: " + e.message);
-  }
+  } catch (e) { toast("Error: " + e.message); }
 }
 
 async function stopCapture() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     chrome.tabs.sendMessage(tab.id, { type: "STOP_CAPTURE" }, () => {
-      setCapturingState(false);
-      refreshTranscriptCount();
-      showToast("■ Capture stopped");
+      setCapturing(false);
+      refreshLineCount();
+      toast("■ Capture stopped");
     });
-  } catch (e) {
-    setCapturingState(false);
-  }
+  } catch (e) { setCapturing(false); }
 }
 
-function setCapturingState(capturing) {
-  isCapturing = capturing;
-  const dot = document.getElementById("statusDot");
-  const statusText = document.getElementById("statusText");
-  const btnStart = document.getElementById("btnStart");
-  const btnStop = document.getElementById("btnStop");
-
-  if (capturing) {
-    dot.className = "dot recording";
-    statusText.textContent = `Recording on ${currentPlatform}`;
-    btnStart.disabled = true;
-    btnStop.disabled = false;
-
-    // Poll line count while recording
-    startCountPolling();
-  } else {
-    dot.className = "dot";
-    statusText.textContent = "Not recording";
-    btnStart.disabled = false;
-    btnStop.disabled = true;
-    stopCountPolling();
-  }
+function setCapturing(on) {
+  isCapturing = on;
+  document.getElementById("recDot").className = "rec-dot" + (on ? " recording" : "");
+  document.getElementById("statusTitle").textContent = on ? `Recording on ${currentPlatform}` : "Not recording";
+  document.getElementById("statusSub").textContent = on ? "Captions are being captured..." : "Open a supported meeting to begin";
+  document.getElementById("btnStart").disabled = on;
+  document.getElementById("btnStop").disabled = !on;
+  if (on) startCountPoll(); else stopCountPoll();
 }
 
-let countPollInterval = null;
+let countPoll = null;
+function startCountPoll() { stopCountPoll(); countPoll = setInterval(refreshLineCount, 2000); }
+function stopCountPoll() { if (countPoll) { clearInterval(countPoll); countPoll = null; } }
 
-function startCountPolling() {
-  stopCountPolling();
-  countPollInterval = setInterval(refreshTranscriptCount, 2000);
-}
-function stopCountPolling() {
-  if (countPollInterval) { clearInterval(countPollInterval); countPollInterval = null; }
-}
-
-async function refreshTranscriptCount() {
-  chrome.runtime.sendMessage({ type: "GET_TRANSCRIPT" }, (res) => {
+async function refreshLineCount() {
+  chrome.runtime.sendMessage({ type: "GET_TRANSCRIPT" }, res => {
     if (chrome.runtime.lastError) return;
     document.getElementById("lineCount").textContent = res?.lines?.length || 0;
   });
 }
 
-// ─── SUMMARY TYPE ────────────────────────────────────────────────────────────
+// ── Usage ─────────────────────────────────────────────────────────────────────
+async function refreshUsage() {
+  chrome.runtime.sendMessage({ type: "GET_USAGE" }, res => {
+    if (chrome.runtime.lastError || !res) return;
+    const { count, limit } = res;
+    document.getElementById("usageCount").textContent = `${count} / ${limit}`;
+    document.getElementById("usageFill").style.width = `${Math.min(100, (count / limit) * 100)}%`;
+  });
+}
 
+// ── Summary type ──────────────────────────────────────────────────────────────
 function setupTypeSelector() {
-  document.querySelectorAll(".type-btn").forEach((btn) => {
+  document.querySelectorAll(".type-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".type-btn").forEach((b) => b.classList.remove("selected"));
+      document.querySelectorAll(".type-btn").forEach(b => b.classList.remove("selected"));
       btn.classList.add("selected");
       selectedSummaryType = btn.dataset.type;
     });
   });
 }
 
-// ─── GENERATE SUMMARY ────────────────────────────────────────────────────────
-
+// ── Generate summary ──────────────────────────────────────────────────────────
 async function generateSummary() {
-  const apiKey = await getApiKey();
-  if (!apiKey) {
-    showError("Please add your Groq API key in Settings first.");
-    return;
-  }
-
-  const btn = document.getElementById("btnSummarize");
-  const output = document.getElementById("summaryOutput");
   clearError();
+  const apiKey = await getApiKey();
+  if (!apiKey) return showError("Add your Groq API key in Settings first.");
 
-  chrome.runtime.sendMessage({ type: "GET_TRANSCRIPT" }, async (res) => {
-    if (!res?.lines?.length) {
-      showError("No transcript captured yet. Start capturing a meeting first.");
-      return;
-    }
+  chrome.runtime.sendMessage({ type: "GET_TRANSCRIPT" }, res => {
+    if (!res?.lines?.length) return showError("No transcript yet — start capturing a meeting first.");
 
     const transcript = res.lines.join("\n");
+    const btn = document.getElementById("btnSummarize");
+    const out = document.getElementById("summaryOutput");
+
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span> Summarizing...';
-    output.innerHTML = '<div class="loading"><div class="spinner"></div>Generating with Claude AI...</div>';
+    btn.innerHTML = '<div class="spinner"></div><span>Summarizing...</span>';
+    out.innerHTML = '<span class="summary-placeholder">Generating with Groq AI...</span>';
 
     chrome.runtime.sendMessage(
       { type: "SUMMARIZE", transcript, apiKey, summaryType: selectedSummaryType },
-      (result) => {
+      result => {
         btn.disabled = false;
-        btn.innerHTML = "✦ Generate Summary";
+        btn.innerHTML = '<span>✦ Generate Summary</span>';
 
         if (result?.error) {
-          showError("API Error: " + result.error);
-          output.innerHTML = '<span class="summary-placeholder">Summary will appear here...</span>';
+          showError(result.error);
+          out.innerHTML = '<span class="summary-placeholder">Summary will appear here...</span>';
           return;
         }
-
         currentSummary = result.summary || "";
-        output.textContent = currentSummary;
+        out.textContent = currentSummary;
+        refreshUsage();
       }
     );
   });
 }
 
-// ─── COPY / DOWNLOAD ─────────────────────────────────────────────────────────
-
+// ── Copy / Download / Clear ───────────────────────────────────────────────────
 async function copySummary() {
-  if (!currentSummary) return showToast("Nothing to copy");
+  if (!currentSummary) return toast("Nothing to copy");
   await navigator.clipboard.writeText(currentSummary);
-  showToast("✓ Copied to clipboard");
+  toast("✓ Copied to clipboard");
 }
 
 function downloadSummary() {
-  if (!currentSummary) return showToast("Nothing to download");
+  if (!currentSummary) return toast("Nothing to download");
   const blob = new Blob([currentSummary], { type: "text/plain" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `meeting-summary-${new Date().toISOString().slice(0,10)}.txt`;
+  a.download = `meetmind-summary-${new Date().toISOString().slice(0,10)}.txt`;
   a.click();
   URL.revokeObjectURL(url);
-  showToast("↓ Downloaded");
+  toast("↓ Downloaded");
 }
 
 function clearSummary() {
   currentSummary = "";
-  document.getElementById("summaryOutput").innerHTML =
-    '<span class="summary-placeholder">Start capturing a meeting, then click Generate Summary.</span>';
+  document.getElementById("summaryOutput").innerHTML = '<span class="summary-placeholder">Capture a meeting first, then generate your summary here.</span>';
   clearError();
 }
 
-// ─── TRANSCRIPT PANEL ────────────────────────────────────────────────────────
-
-function loadTranscriptPanel() {
-  chrome.runtime.sendMessage({ type: "GET_TRANSCRIPT" }, (res) => {
+// ── Transcript ────────────────────────────────────────────────────────────────
+function loadTranscript() {
+  chrome.runtime.sendMessage({ type: "GET_TRANSCRIPT" }, res => {
     if (chrome.runtime.lastError) return;
     const list = document.getElementById("transcriptList");
     const lines = res?.lines || [];
-
     if (!lines.length) {
-      list.innerHTML = '<div class="transcript-empty">No transcript captured yet.<br/>Start capturing in the Capture tab.</div>';
+      list.innerHTML = '<div class="transcript-empty">No transcript yet.<br/>Start capturing in the Capture tab.</div>';
       return;
     }
-
-    list.innerHTML = lines.map((line) =>
-      `<div class="transcript-item">${escapeHtml(line)}</div>`
-    ).join("");
-
+    list.innerHTML = lines.map(l => `<div class="transcript-line">${escHtml(l)}</div>`).join("");
     list.scrollTop = list.scrollHeight;
   });
 }
 
 function clearTranscript() {
   chrome.runtime.sendMessage({ type: "CLEAR_TRANSCRIPT" }, () => {
-    document.getElementById("transcriptList").innerHTML =
-      '<div class="transcript-empty">Transcript cleared.</div>';
+    document.getElementById("transcriptList").innerHTML = '<div class="transcript-empty">Transcript cleared.</div>';
     document.getElementById("lineCount").textContent = "0";
-    showToast("Transcript cleared");
+    toast("Transcript cleared");
   });
 }
 
-// ─── SETTINGS ────────────────────────────────────────────────────────────────
-
+// ── Settings ──────────────────────────────────────────────────────────────────
 async function saveApiKey() {
   const val = document.getElementById("apiKeyInput").value.trim();
-  if (!val.startsWith("gsk_")) {
-    showToast("⚠ Key should start with gsk_");
-    return;
-  }
+  if (!val.startsWith("gsk_")) return toast("⚠ Groq keys start with gsk_");
   await chrome.storage.local.set({ apiKey: val });
   document.getElementById("apiKeyInput").value = "";
   const saved = document.getElementById("keySaved");
   saved.classList.add("show");
-  setTimeout(() => saved.classList.remove("show"), 2000);
-  showToast("✓ API key saved");
+  setTimeout(() => saved.classList.remove("show"), 2500);
+  toast("✓ API key saved");
 }
 
-async function loadApiKey() {
+async function loadApiKeyHint() {
   const { apiKey } = await chrome.storage.local.get("apiKey");
-  if (apiKey) {
-    document.getElementById("apiKeyInput").placeholder = "sk-ant-••••••••••••••••";
-  }
+  if (apiKey) document.getElementById("apiKeyInput").placeholder = "gsk_••••••••••••••••";
 }
 
 async function getApiKey() {
@@ -311,27 +276,25 @@ async function getApiKey() {
   return apiKey || null;
 }
 
-// ─── UTILS ───────────────────────────────────────────────────────────────────
-
-function showToast(msg) {
-  const toast = document.getElementById("toast");
-  toast.textContent = msg;
-  toast.classList.add("show");
-  setTimeout(() => toast.classList.remove("show"), 2500);
+// ── Utils ─────────────────────────────────────────────────────────────────────
+async function getSetting(key) {
+  const r = await chrome.storage.local.get(key);
+  return r[key];
 }
-
+async function setSetting(key, val) {
+  await chrome.storage.local.set({ [key]: val });
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2500);
+}
 function showError(msg) {
-  const el = document.getElementById("summaryError");
-  el.innerHTML = `<div class="error-msg">${msg}</div>`;
+  document.getElementById("summaryError").innerHTML = `<div class="error-box">${msg}</div>`;
 }
-
 function clearError() {
   document.getElementById("summaryError").innerHTML = "";
 }
-
-function escapeHtml(text) {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+function escHtml(t) {
+  return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }

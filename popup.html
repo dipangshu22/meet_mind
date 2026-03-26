@@ -1,568 +1,505 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MeetMind</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #0a0a0f;
-      --surface: #13131a;
-      --surface2: #1c1c28;
-      --border: #2a2a3d;
-      --accent: #7c6af5;
-      --accent2: #4fd1c5;
-      --accent-glow: rgba(124, 106, 245, 0.25);
-      --text: #e8e8f0;
-      --text-muted: #6b6b8a;
-      --danger: #f56565;
-      --success: #48bb78;
-      --warn: #ed8936;
-      --font-mono: 'Space Mono', monospace;
-      --font-body: 'DM Sans', sans-serif;
-    }
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MeetMind</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0f0f13;
+  --bg2: #17171f;
+  --bg3: #1e1e28;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #e8e8f0;
+  --muted: #8888a0;
+  --accent: #6366f1;
+  --accent2: #818cf8;
+  --accent-glow: rgba(99,102,241,0.18);
+  --success: #22d3a0;
+  --warn: #f59e0b;
+  --danger: #f43f5e;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --font: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  width: 380px;
+  min-height: 520px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+/* ── Onboarding ── */
+#onboarding {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 520px;
+  padding: 32px 28px;
+  text-align: center;
+  animation: fadeIn 0.4s ease;
+}
+.ob-logo {
+  width: 64px; height: 64px;
+  background: linear-gradient(135deg, var(--accent), #a855f7);
+  border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 20px;
+  box-shadow: 0 0 32px var(--accent-glow);
+}
+.ob-logo svg { width: 34px; height: 34px; }
+#onboarding h1 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+#onboarding p { color: var(--muted); font-size: 13px; margin-bottom: 28px; line-height: 1.6; }
+.ob-steps { width: 100%; margin-bottom: 28px; }
+.ob-step {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px; background: var(--bg2);
+  border-radius: var(--radius); margin-bottom: 8px;
+  border: 0.5px solid var(--border); text-align: left;
+}
+.ob-num {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--accent-glow); color: var(--accent2);
+  font-size: 12px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ob-step-text { font-size: 12.5px; color: var(--text); }
+.ob-step-text span { color: var(--muted); display: block; font-size: 11.5px; margin-top: 2px; }
+.btn-primary {
+  width: 100%; padding: 12px;
+  background: var(--accent);
+  color: white; font-family: var(--font); font-size: 13.5px; font-weight: 600;
+  border: none; border-radius: var(--radius); cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-primary:hover { background: var(--accent2); }
+.btn-primary:active { transform: scale(0.98); }
 
-    body {
-      width: 400px;
-      min-height: 500px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-body);
-      font-size: 14px;
-      overflow-x: hidden;
-    }
+/* ── Main app ── */
+#app { display: none; flex-direction: column; min-height: 520px; animation: fadeIn 0.3s ease; }
 
-    /* Header */
-    .header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      position: relative;
-      overflow: hidden;
-    }
-    .header::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, var(--accent), var(--accent2));
-    }
+/* Header */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px 0;
+}
+.header-left { display: flex; align-items: center; gap: 10px; }
+.mini-logo {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, var(--accent), #a855f7);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.mini-logo svg { width: 16px; height: 16px; }
+.brand { font-size: 14px; font-weight: 600; letter-spacing: -0.3px; }
+.platform-pill {
+  font-size: 10.5px; font-weight: 500; padding: 3px 8px;
+  border-radius: 20px; background: var(--bg3);
+  border: 0.5px solid var(--border2); color: var(--muted);
+}
+.platform-pill.active { color: var(--success); border-color: rgba(34,211,160,0.3); background: rgba(34,211,160,0.08); }
 
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .logo-icon {
-      width: 32px; height: 32px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 16px;
-    }
-    .logo-text {
-      font-family: var(--font-mono);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text);
-      letter-spacing: -0.5px;
-    }
-    .logo-text span { color: var(--accent); }
+/* Usage bar */
+.usage-bar-wrap { padding: 10px 16px 0; }
+.usage-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.usage-label { font-size: 11px; color: var(--muted); }
+.usage-count { font-size: 11px; color: var(--accent2); font-family: var(--mono); }
+.usage-track { height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.usage-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #a855f7); border-radius: 2px; transition: width 0.4s ease; }
 
-    .platform-badge {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      padding: 3px 8px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      background: var(--surface2);
-    }
-    .platform-badge.active {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-glow);
-    }
+/* Tabs */
+.tabs {
+  display: flex; gap: 2px;
+  margin: 12px 16px 0;
+  background: var(--bg2); border-radius: var(--radius-sm);
+  padding: 3px; border: 0.5px solid var(--border);
+}
+.tab {
+  flex: 1; padding: 7px 4px; font-family: var(--font);
+  font-size: 12px; font-weight: 500; color: var(--muted);
+  background: none; border: none; border-radius: 5px;
+  cursor: pointer; transition: all 0.15s;
+}
+.tab.active { background: var(--bg3); color: var(--text); box-shadow: inset 0 0 0 0.5px var(--border2); }
 
-    /* Nav Tabs */
-    .tabs {
-      display: flex;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .tab {
-      flex: 1;
-      padding: 10px;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-muted);
-      cursor: pointer;
-      border: none;
-      background: none;
-      transition: all 0.2s;
-      letter-spacing: 0.3px;
-      position: relative;
-    }
-    .tab:hover { color: var(--text); }
-    .tab.active {
-      color: var(--accent);
-    }
-    .tab.active::after {
-      content: '';
-      position: absolute;
-      bottom: 0; left: 20%; right: 20%;
-      height: 2px;
-      background: var(--accent);
-      border-radius: 2px 2px 0 0;
-    }
+/* Panels */
+.panel { display: none; padding: 14px 16px; flex: 1; }
+.panel.active { display: flex; flex-direction: column; gap: 12px; }
 
-    /* Content panels */
-    .panel { display: none; padding: 16px; }
-    .panel.active { display: block; }
+/* Capture panel */
+.status-card {
+  background: var(--bg2); border-radius: var(--radius);
+  border: 0.5px solid var(--border); padding: 16px;
+  display: flex; align-items: center; gap: 14px;
+}
+.rec-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--bg3); border: 2px solid var(--muted); flex-shrink: 0;
+  transition: all 0.3s;
+}
+.rec-dot.recording {
+  background: var(--danger); border-color: var(--danger);
+  box-shadow: 0 0 8px rgba(244,63,94,0.5);
+  animation: pulse 1.4s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.status-info { flex: 1; }
+.status-title { font-size: 13px; font-weight: 500; }
+.status-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.line-badge {
+  font-family: var(--mono); font-size: 11px;
+  background: var(--bg3); color: var(--accent2);
+  padding: 4px 8px; border-radius: 20px;
+  border: 0.5px solid var(--border2);
+}
+.btn-row { display: flex; gap: 8px; }
+.btn {
+  flex: 1; padding: 10px;
+  font-family: var(--font); font-size: 13px; font-weight: 500;
+  border-radius: var(--radius-sm); border: 0.5px solid var(--border2);
+  cursor: pointer; transition: all 0.15s; background: var(--bg2); color: var(--text);
+}
+.btn:hover:not(:disabled) { background: var(--bg3); border-color: var(--border2); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-start { border-color: rgba(34,211,160,0.4); color: var(--success); }
+.btn-start:hover:not(:disabled) { background: rgba(34,211,160,0.08); }
+.btn-stop { border-color: rgba(244,63,94,0.4); color: var(--danger); }
+.btn-stop:hover:not(:disabled) { background: rgba(244,63,94,0.08); }
 
-    /* API Key setup */
-    .setup-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .setup-label {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-    .input-row {
-      display: flex;
-      gap: 8px;
-    }
-    input[type="password"], input[type="text"] {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      padding: 8px 12px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    input:focus { border-color: var(--accent); }
+.info-card {
+  background: var(--bg2); border-radius: var(--radius);
+  border: 0.5px solid var(--border); padding: 12px 14px;
+}
+.info-card-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+.platform-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.plat-tag {
+  font-size: 11px; padding: 3px 8px; border-radius: 20px;
+  background: var(--bg3); color: var(--muted); border: 0.5px solid var(--border);
+}
 
-    /* Buttons */
-    .btn {
-      padding: 8px 14px;
-      border-radius: 6px;
-      border: none;
-      font-family: var(--font-body);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-    }
-    .btn-primary:hover { background: #6a59e0; transform: translateY(-1px); }
-    .btn-secondary {
-      background: var(--surface2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
-    .btn-danger {
-      background: rgba(245,101,101,0.1);
-      color: var(--danger);
-      border: 1px solid rgba(245,101,101,0.3);
-    }
-    .btn-danger:hover { background: rgba(245,101,101,0.2); }
-    .btn-success {
-      background: var(--success);
-      color: #fff;
-    }
-    .btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-      transform: none !important;
-    }
+/* Summary panel */
+.type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.type-btn {
+  padding: 9px 8px; background: var(--bg2);
+  border: 0.5px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--muted); font-family: var(--font); font-size: 12px;
+  cursor: pointer; text-align: left; transition: all 0.15s;
+}
+.type-btn .type-icon { font-size: 14px; margin-bottom: 3px; display: block; }
+.type-btn .type-name { font-weight: 500; color: var(--text); display: block; font-size: 12px; }
+.type-btn .type-desc { font-size: 10.5px; color: var(--muted); }
+.type-btn.selected { border-color: var(--accent); background: var(--accent-glow); }
+.type-btn.selected .type-name { color: var(--accent2); }
 
-    /* Record control */
-    .record-control {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .record-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .record-status {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-    }
-    .dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: var(--text-muted);
-    }
-    .dot.recording {
-      background: var(--danger);
-      animation: pulse 1.2s infinite;
-    }
-    .dot.paused { background: var(--warn); }
+.btn-gen {
+  padding: 11px; background: var(--accent);
+  color: white; font-family: var(--font); font-size: 13px; font-weight: 600;
+  border: none; border-radius: var(--radius); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.15s;
+}
+.btn-gen:hover:not(:disabled) { background: var(--accent2); }
+.btn-gen:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.3; }
-    }
+.summary-box {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius); padding: 12px;
+  min-height: 110px; font-size: 12.5px; line-height: 1.65;
+  color: var(--text); white-space: pre-wrap; word-break: break-word;
+  flex: 1;
+}
+.summary-placeholder { color: var(--muted); font-style: italic; }
+.action-row { display: flex; gap: 6px; }
+.btn-sm {
+  flex: 1; padding: 8px 6px; background: var(--bg2);
+  border: 0.5px solid var(--border2); border-radius: var(--radius-sm);
+  color: var(--muted); font-family: var(--font); font-size: 11.5px;
+  cursor: pointer; transition: all 0.15s; font-weight: 500;
+}
+.btn-sm:hover { background: var(--bg3); color: var(--text); }
+.error-box {
+  background: rgba(244,63,94,0.08); border: 0.5px solid rgba(244,63,94,0.3);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+  font-size: 12px; color: #fda4af;
+}
 
-    .transcript-count {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 8px;
-    }
-    .transcript-count span { color: var(--accent2); }
+/* Transcript panel */
+.transcript-list {
+  flex: 1; overflow-y: auto; background: var(--bg2);
+  border: 0.5px solid var(--border); border-radius: var(--radius);
+  padding: 10px; max-height: 300px;
+}
+.transcript-line {
+  font-size: 12px; color: var(--text); padding: 5px 0;
+  border-bottom: 0.5px solid var(--border); line-height: 1.5;
+}
+.transcript-line:last-child { border-bottom: none; }
+.transcript-empty { color: var(--muted); font-size: 12px; text-align: center; padding: 24px 0; }
 
-    /* Summary type selector */
-    .type-selector {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-    .type-btn {
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s;
-      text-align: left;
-    }
-    .type-btn:hover { border-color: var(--accent); color: var(--text); }
-    .type-btn.selected {
-      border-color: var(--accent);
-      background: var(--accent-glow);
-      color: var(--accent);
-    }
-    .type-btn .type-icon { font-size: 14px; display: block; margin-bottom: 2px; }
-    .type-btn .type-name { font-weight: 600; }
-    .type-btn .type-desc { font-size: 10px; color: var(--text-muted); }
+/* Settings panel */
+.settings-section { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.settings-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+.input-wrap { display: flex; gap: 6px; }
+.input-wrap input {
+  flex: 1; padding: 9px 11px;
+  background: var(--bg3); border: 0.5px solid var(--border2);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: var(--mono); font-size: 12px; outline: none;
+  transition: border-color 0.15s;
+}
+.input-wrap input:focus { border-color: var(--accent); }
+.input-wrap input::placeholder { color: var(--muted); }
+.btn-save {
+  padding: 9px 14px; background: var(--accent);
+  color: white; font-family: var(--font); font-size: 12.5px; font-weight: 600;
+  border: none; border-radius: var(--radius-sm); cursor: pointer; transition: background 0.15s;
+}
+.btn-save:hover { background: var(--accent2); }
+.key-saved { font-size: 11.5px; color: var(--success); margin-top: 6px; display: none; }
+.key-saved.show { display: block; }
+.settings-hint { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.settings-hint a { color: var(--accent2); text-decoration: none; }
+.settings-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--border); }
+.settings-row:last-child { border-bottom: none; }
+.settings-key { font-size: 12px; color: var(--muted); }
+.settings-val { font-size: 12px; font-family: var(--mono); color: var(--text); }
+.badge-oss { font-size: 10px; padding: 2px 7px; background: rgba(34,211,160,0.1); color: var(--success); border-radius: 20px; border: 0.5px solid rgba(34,211,160,0.25); }
 
-    /* Summary output */
-    .summary-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      min-height: 120px;
-      font-size: 13px;
-      line-height: 1.7;
-      white-space: pre-wrap;
-      color: var(--text);
-      max-height: 220px;
-      overflow-y: auto;
-    }
-    .summary-box:empty::before,
-    .summary-placeholder {
-      content: "Summary will appear here...";
-      color: var(--text-muted);
-      font-style: italic;
-      font-size: 13px;
-    }
-    .summary-box::-webkit-scrollbar { width: 4px; }
-    .summary-box::-webkit-scrollbar-track { background: transparent; }
-    .summary-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+/* Spinner */
+.spinner {
+  width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Loading */
-    .loading {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--text-muted);
-      font-size: 13px;
-    }
-    .spinner {
-      width: 14px; height: 14px;
-      border: 2px solid var(--border);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+/* Toast */
+.toast {
+  position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%) translateY(10px);
+  background: var(--bg3); color: var(--text); font-size: 12px; font-weight: 500;
+  padding: 8px 16px; border-radius: 20px; border: 0.5px solid var(--border2);
+  opacity: 0; pointer-events: none; transition: all 0.2s; white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* Transcript panel */
-    .transcript-list {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      max-height: 320px;
-      overflow-y: auto;
-      padding: 8px;
-    }
-    .transcript-list::-webkit-scrollbar { width: 4px; }
-    .transcript-list::-webkit-scrollbar-track { background: transparent; }
-    .transcript-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+/* Footer */
+.footer {
+  padding: 10px 16px 14px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.footer-link { font-size: 11px; color: var(--muted); text-decoration: none; }
+.footer-link:hover { color: var(--accent2); }
 
-    .transcript-item {
-      padding: 8px 10px;
-      border-radius: 6px;
-      margin-bottom: 4px;
-      font-size: 12.5px;
-      line-height: 1.5;
-      background: var(--surface2);
-      color: var(--text);
-      border-left: 2px solid var(--accent);
-      animation: fadeIn 0.3s ease;
-    }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+@keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
 
-    .transcript-empty {
-      text-align: center;
-      padding: 30px;
-      color: var(--text-muted);
-      font-size: 13px;
-    }
-
-    /* Action row */
-    .action-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .action-row .btn { flex: 1; justify-content: center; font-size: 12px; }
-
-    /* Section label */
-    .section-label {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 12px; left: 50%;
-      transform: translateX(-50%) translateY(40px);
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 16px;
-      font-size: 12px;
-      color: var(--text);
-      opacity: 0;
-      transition: all 0.3s;
-      white-space: nowrap;
-      pointer-events: none;
-      z-index: 100;
-    }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* Settings */
-    .settings-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .settings-row:last-child { border-bottom: none; }
-    .settings-key { font-size: 13px; color: var(--text); }
-    .settings-val { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
-
-    .key-saved { color: var(--success); font-size: 11px; display: none; }
-    .key-saved.show { display: inline; }
-
-    /* Error state */
-    .error-msg {
-      color: var(--danger);
-      font-size: 12px;
-      margin-top: 8px;
-      padding: 8px 12px;
-      background: rgba(245,101,101,0.1);
-      border-radius: 6px;
-      border: 1px solid rgba(245,101,101,0.2);
-    }
-  </style>
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
 </head>
 <body>
 
+<!-- ── ONBOARDING ── -->
+<div id="onboarding">
+  <div class="ob-logo">
+    <svg viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="6" width="14" height="16" rx="7" fill="white"/>
+      <path d="M7 18a10 10 0 0 0 20 0" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>
+      <line x1="17" y1="28" x2="17" y2="32" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      <line x1="12" y1="32" x2="22" y2="32" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <h1>Welcome to MeetMind</h1>
+  <p>AI-powered meeting summaries in seconds.<br/>Free, open source, and private.</p>
+  <div class="ob-steps">
+    <div class="ob-step">
+      <div class="ob-num">1</div>
+      <div class="ob-step-text">Get a free Groq API key<span>Sign up at console.groq.com — takes 1 minute</span></div>
+    </div>
+    <div class="ob-step">
+      <div class="ob-num">2</div>
+      <div class="ob-step-text">Add your key in Settings<span>Stored locally in Chrome, never shared</span></div>
+    </div>
+    <div class="ob-step">
+      <div class="ob-num">3</div>
+      <div class="ob-step-text">Join a meeting &amp; enable captions<span>Then click Start to capture</span></div>
+    </div>
+  </div>
+  <button class="btn-primary" id="btnGetStarted">Get Started →</button>
+</div>
+
+<!-- ── MAIN APP ── -->
+<div id="app">
+
   <!-- Header -->
   <div class="header">
-    <div class="logo">
-      <div class="logo-icon">🎙</div>
-      <div class="logo-text">Meet<span>Mind</span></div>
+    <div class="header-left">
+      <div class="mini-logo">
+        <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5" y="1" width="6" height="8" rx="3" fill="white"/>
+          <path d="M2 8a6 6 0 0 0 12 0" stroke="white" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <line x1="8" y1="14" x2="8" y2="16" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="5" y1="16" x2="11" y2="16" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="brand">MeetMind</span>
     </div>
-    <div class="platform-badge" id="platformBadge">Detecting...</div>
+    <span class="platform-pill" id="platformBadge">Detecting...</span>
+  </div>
+
+  <!-- Usage bar -->
+  <div class="usage-bar-wrap">
+    <div class="usage-row">
+      <span class="usage-label">Daily summaries</span>
+      <span class="usage-count" id="usageCount">0 / 5</span>
+    </div>
+    <div class="usage-track">
+      <div class="usage-fill" id="usageFill" style="width:0%"></div>
+    </div>
   </div>
 
   <!-- Tabs -->
   <div class="tabs">
-    <button class="tab active" data-tab="capture">⬤ Capture</button>
-    <button class="tab" data-tab="summary">✦ Summary</button>
-    <button class="tab" data-tab="transcript">≡ Transcript</button>
-    <button class="tab" data-tab="settings">⚙ Settings</button>
+    <button class="tab active" data-tab="capture">Capture</button>
+    <button class="tab" data-tab="summary">Summary</button>
+    <button class="tab" data-tab="transcript">Transcript</button>
+    <button class="tab" data-tab="settings">Settings</button>
   </div>
 
-  <!-- CAPTURE PANEL -->
+  <!-- ── CAPTURE PANEL ── -->
   <div class="panel active" id="panel-capture">
-    <div class="record-control">
-      <div class="record-row">
-        <div class="record-status">
-          <div class="dot" id="statusDot"></div>
-          <span id="statusText">Not recording</span>
-        </div>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-success" id="btnStart">▶ Start</button>
-          <button class="btn btn-danger" id="btnStop" disabled>■ Stop</button>
-        </div>
+    <div class="status-card">
+      <div class="rec-dot" id="recDot"></div>
+      <div class="status-info">
+        <div class="status-title" id="statusTitle">Not recording</div>
+        <div class="status-sub" id="statusSub">Open a supported meeting to begin</div>
       </div>
-      <div class="transcript-count">Captured: <span id="lineCount">0</span> lines</div>
+      <span class="line-badge"><span id="lineCount">0</span> lines</span>
     </div>
-
-    <div class="setup-card">
-      <div class="setup-label">How to use</div>
-      <ol style="padding-left:16px;color:var(--text-muted);font-size:12.5px;line-height:1.8">
-        <li>Add your Groq API key in <b style="color:var(--text)">Settings</b></li>
-        <li>Join your meeting & <b style="color:var(--text)">enable captions</b> on the platform</li>
-        <li>Click <b style="color:var(--text)">▶ Start</b> to begin capturing</li>
-        <li>Go to <b style="color:var(--text)">Summary</b> to generate AI summaries</li>
-      </ol>
+    <div class="btn-row">
+      <button class="btn btn-start" id="btnStart">▶ Start</button>
+      <button class="btn btn-stop" id="btnStop" disabled>■ Stop</button>
     </div>
-
-    <div class="setup-card" style="background:rgba(124,106,245,0.07);border-color:rgba(124,106,245,0.3)">
-      <div class="setup-label" style="color:var(--accent)">Supported Platforms</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--text-muted)">Google Meet</span>
-        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--text-muted)">Zoom (Web)</span>
-        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--text-muted)">MS Teams</span>
-        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--text-muted)">Google Classroom</span>
-        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--text-muted)">Webex</span>
+    <div class="info-card">
+      <div class="info-card-title">Supported platforms</div>
+      <div class="platform-list">
+        <span class="plat-tag">Google Meet</span>
+        <span class="plat-tag">Zoom Web</span>
+        <span class="plat-tag">MS Teams</span>
+        <span class="plat-tag">Webex</span>
+        <span class="plat-tag">Classroom</span>
       </div>
+    </div>
+    <div class="info-card" style="border-color:rgba(245,158,11,0.25);background:rgba(245,158,11,0.05)">
+      <div class="info-card-title" style="color:var(--warn)">Before starting</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.6">Enable captions on your meeting platform first, then click Start.</div>
     </div>
   </div>
 
-  <!-- SUMMARY PANEL -->
+  <!-- ── SUMMARY PANEL ── -->
   <div class="panel" id="panel-summary">
-    <div class="section-label">Summary Type</div>
-    <div class="type-selector">
+    <div class="type-grid">
       <button class="type-btn selected" data-type="concise">
         <span class="type-icon">⚡</span>
         <span class="type-name">Concise</span>
-        <span class="type-desc">Quick 5-bullet overview</span>
+        <span class="type-desc">5 bullet points</span>
       </button>
       <button class="type-btn" data-type="detailed">
-        <span class="type-icon">📋</span>
+        <span class="type-icon">📄</span>
         <span class="type-name">Detailed</span>
-        <span class="type-desc">Full structured summary</span>
+        <span class="type-desc">Full breakdown</span>
       </button>
       <button class="type-btn" data-type="action_items">
         <span class="type-icon">✅</span>
         <span class="type-name">Action Items</span>
-        <span class="type-desc">Tasks & owners only</span>
+        <span class="type-desc">Tasks only</span>
       </button>
       <button class="type-btn" data-type="qa">
-        <span class="type-icon">❓</span>
+        <span class="type-icon">💬</span>
         <span class="type-name">Q&amp;A</span>
-        <span class="type-desc">Questions & answers</span>
+        <span class="type-desc">Questions &amp; answers</span>
       </button>
     </div>
-
-    <button class="btn btn-primary" id="btnSummarize" style="width:100%;justify-content:center;margin-bottom:12px">
-      ✦ Generate Summary
+    <button class="btn-gen" id="btnSummarize">
+      <span>✦ Generate Summary</span>
     </button>
-
-    <div class="section-label">Output</div>
-    <div class="summary-box" id="summaryOutput">
-      <span class="summary-placeholder">Start capturing a meeting, then click Generate Summary.</span>
-    </div>
     <div id="summaryError"></div>
-
+    <div class="summary-box" id="summaryOutput">
+      <span class="summary-placeholder">Capture a meeting first, then generate your summary here.</span>
+    </div>
     <div class="action-row">
-      <button class="btn btn-secondary" id="btnCopy">⎘ Copy</button>
-      <button class="btn btn-secondary" id="btnDownload">↓ Download</button>
-      <button class="btn btn-danger" id="btnClearSummary">✕ Clear</button>
+      <button class="btn-sm" id="btnCopy">⎘ Copy</button>
+      <button class="btn-sm" id="btnDownload">↓ Download</button>
+      <button class="btn-sm" id="btnClearSummary">✕ Clear</button>
     </div>
   </div>
 
-  <!-- TRANSCRIPT PANEL -->
+  <!-- ── TRANSCRIPT PANEL ── -->
   <div class="panel" id="panel-transcript">
-    <div class="section-label">Live Transcript</div>
     <div class="transcript-list" id="transcriptList">
-      <div class="transcript-empty">No transcript captured yet.<br/>Start capturing in the Capture tab.</div>
+      <div class="transcript-empty">No transcript yet.<br/>Start capturing in the Capture tab.</div>
     </div>
-    <div class="action-row" style="margin-top:12px">
-      <button class="btn btn-secondary" id="btnRefreshTranscript">↻ Refresh</button>
-      <button class="btn btn-danger" id="btnClearTranscript">✕ Clear All</button>
+    <div class="btn-row">
+      <button class="btn" id="btnRefreshTranscript">↻ Refresh</button>
+      <button class="btn btn-stop" id="btnClearTranscript">✕ Clear All</button>
     </div>
   </div>
 
-  <!-- SETTINGS PANEL -->
+  <!-- ── SETTINGS PANEL ── -->
   <div class="panel" id="panel-settings">
-    <div class="setup-card">
-      <div class="setup-label">Groq API Key</div>
-      <div class="input-row">
-        <input type="password" id="apiKeyInput" placeholder="gsk_..." />
-        <button class="btn btn-primary" id="btnSaveKey">Save</button>
+    <div class="settings-section">
+      <div class="settings-label">Groq API Key</div>
+      <div class="input-wrap">
+        <input type="password" id="apiKeyInput" placeholder="gsk_..." autocomplete="off"/>
+        <button class="btn-save" id="btnSaveKey">Save</button>
       </div>
-      <span class="key-saved" id="keySaved">✓ Saved</span>
-      <div style="margin-top:10px;font-size:11.5px;color:var(--text-muted);line-height:1.6">
-        Get your free API key at <b style="color:var(--accent)">console.groq.com</b>.<br/>
-        Your key is stored locally in Chrome storage only.
+      <div class="key-saved" id="keySaved">✓ Key saved successfully</div>
+      <div class="settings-hint">
+        Get your free key at <a href="https://console.groq.com" target="_blank">console.groq.com</a>.<br/>
+        Stored locally in Chrome — never sent anywhere except Groq.
       </div>
     </div>
-
-    <div class="setup-card">
-      <div class="setup-label">About</div>
+    <div class="settings-section">
+      <div class="settings-label">About</div>
       <div class="settings-row">
-        <span class="settings-key">Extension</span>
-        <span class="settings-val">MeetMind v1.0.0</span>
+        <span class="settings-key">Version</span>
+        <span class="settings-val">2.0.0</span>
       </div>
       <div class="settings-row">
         <span class="settings-key">Model</span>
-        <span class="settings-val">llama3-8b (Groq)</span>
+        <span class="settings-val">llama-3.1-8b-instant</span>
       </div>
       <div class="settings-row">
-        <span class="settings-key">Storage</span>
-        <span class="settings-val">Local (Chrome)</span>
+        <span class="settings-key">Daily limit</span>
+        <span class="settings-val">5 summaries / day</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">License</span>
+        <span class="badge-oss">Open Source</span>
       </div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <!-- Footer -->
+  <div class="footer">
+    <a class="footer-link" href="https://github.com" target="_blank">GitHub</a>
+    <a class="footer-link" href="https://console.groq.com/docs" target="_blank">Groq Docs</a>
+    <a class="footer-link" href="#" id="resetOnboarding">Help</a>
+  </div>
+</div>
 
-  <script src="src/popup.js"></script>
+<div class="toast" id="toast"></div>
+<script src="src/popup.js"></script>
 </body>
 </html>

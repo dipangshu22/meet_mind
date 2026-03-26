@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "MeetMind – AI Meeting Summarizer",
-  "version": "1.0.0",
-  "description": "Capture and summarize meetings on Zoom, Google Meet, MS Teams, and more using Claude AI.",
+  "version": "2.0.0",
+  "description": "Capture live captions and generate AI-powered summaries for Zoom, Google Meet, MS Teams, and more. Free & open source.",
   "permissions": [
     "activeTab",
     "scripting",
